@@ -1,0 +1,19 @@
+---
+name: disk_space_monitor
+pack: demo_pack
+description: Monitor disk space and trigger cleanup when threshold is exceeded
+enabled: true
+
+trigger:
+  type: core.st2.IntervalTimer
+  parameters:
+    unit: minutes
+    delta: 15
+
+criteria: {}
+
+action:
+  ref: demo_pack.disk_space_remediation
+  parameters:
+    threshold: 80
+    auto_cleanup: true

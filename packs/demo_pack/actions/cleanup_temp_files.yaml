@@ -1,0 +1,13 @@
+---
+name: cleanup_temp_files
+pack: demo_pack
+description: Clean up temporary files to free disk space
+runner_type: local-shell-script
+enabled: true
+entry_point: scripts/cleanup_temp_files.sh
+parameters:
+  dry_run:
+    type: boolean
+    description: "Run in dry-run mode without deleting files"
+    default: false
+    required: false

@@ -1,0 +1,9 @@
+---
+name: disk_check
+pack: demo_pack
+action_ref: demo_pack.check_disk_usage
+description: Check disk usage
+formats:
+  - "check disk"
+  - "check disk usage"
+  - "disk status"

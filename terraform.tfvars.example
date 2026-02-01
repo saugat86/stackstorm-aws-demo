@@ -1,0 +1,5 @@
+aws_region = "us-east-1"
+instance_type = "t3.large"
+key_pair_name = "your-key-pair-name"
+ami_id = "ami-0e2c8caa4b6378d8c"
+allowed_ssh_cidr = ["0.0.0.0/0"]

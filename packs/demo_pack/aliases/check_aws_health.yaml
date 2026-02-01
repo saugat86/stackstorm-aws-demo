@@ -1,0 +1,9 @@
+---
+name: check_aws_health
+pack: demo_pack
+action_ref: demo_pack.aws_check_instance_health
+description: Check AWS EC2 instance health
+formats:
+  - "check aws health"
+  - "check ec2 instances"
+  - "aws status"

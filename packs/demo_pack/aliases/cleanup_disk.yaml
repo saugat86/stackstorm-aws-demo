@@ -1,0 +1,9 @@
+---
+name: cleanup_disk
+pack: demo_pack
+action_ref: demo_pack.cleanup_temp_files
+description: Clean up temporary files
+formats:
+  - "cleanup disk"
+  - "clean temp files"
+  - "free up space"

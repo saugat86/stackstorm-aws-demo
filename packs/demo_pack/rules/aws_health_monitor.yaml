@@ -1,0 +1,20 @@
+---
+name: aws_health_monitor
+pack: demo_pack
+description: Monitor AWS EC2 instance health periodically
+enabled: false  # Enable after configuring AWS credentials
+
+trigger:
+  type: core.st2.IntervalTimer
+  parameters:
+    unit: minutes
+    delta: 5
+
+criteria: {}
+
+action:
+  ref: demo_pack.aws_instance_health_monitor
+  parameters:
+    instance_ids: []  # Empty means all instances
+    region: "us-east-1"
+    auto_restart: false  # Set to true for automatic remediation

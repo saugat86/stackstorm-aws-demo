@@ -1,0 +1,120 @@
+---
+version: 1.0
+description: Automated incident response workflow
+
+input:
+  - incident_type
+  - severity
+  - affected_resource
+  - description
+
+vars:
+  - incident_id: <% uuid() %>
+  - resolution_steps: []
+
+tasks:
+  log_incident:
+    action: demo_pack.send_notification
+    input:
+      message: "INCIDENT DETECTED: <% ctx().incident_type %> - <% ctx().description %>"
+      severity: <% ctx().severity %>
+      channels: ["log"]
+    next:
+      - do: classify_incident
+
+  classify_incident:
+    action: core.local
+    input:
+      cmd: "echo 'Classifying incident: <% ctx().incident_type %>'"
+    next:
+      - when: <% ctx().incident_type = "high_cpu" %>
+        do: handle_high_cpu
+      - when: <% ctx().incident_type = "disk_full" %>
+        do: handle_disk_full
+      - when: <% ctx().incident_type = "instance_down" %>
+        do: handle_instance_down
+      - when: <% ctx().incident_type = "security_alert" %>
+        do: handle_security_alert
+      - else: do
+        do: default_handler
+
+  handle_high_cpu:
+    action: demo_pack.send_notification
+    input:
+      message: "Investigating high CPU on <% ctx().affected_resource %>"
+      severity: "warning"
+      channels: ["log", "slack"]
+    next:
+      - do: gather_metrics
+
+  handle_disk_full:
+    action: demo_pack.disk_space_remediation
+    input:
+      threshold: 80
+      auto_cleanup: true
+    next:
+      - do: notify_resolution
+
+  handle_instance_down:
+    action: demo_pack.aws_instance_health_monitor
+    input:
+      instance_ids: ["<% ctx().affected_resource %>"]
+      region: "us-east-1"
+      auto_restart: true
+    next:
+      - do: notify_resolution
+
+  handle_security_alert:
+    action: demo_pack.send_notification
+    input:
+      message: "SECURITY ALERT: <% ctx().description %> on <% ctx().affected_resource %>"
+      severity: "critical"
+      channels: ["log", "slack", "email"]
+    next:
+      - do: isolate_resource
+
+  isolate_resource:
+    action: core.local
+    input:
+      cmd: "echo 'Would isolate resource: <% ctx().affected_resource %>'"
+    next:
+      - do: notify_security_team
+
+  notify_security_team:
+    action: demo_pack.send_notification
+    input:
+      message: "Security team notified. Resource <% ctx().affected_resource %> has been isolated."
+      severity: "critical"
+      channels: ["log", "email"]
+    next:
+      - do: create_ticket
+
+  gather_metrics:
+    action: core.local
+    input:
+      cmd: "top -b -n 1 | head -20"
+    next:
+      - do: notify_resolution
+
+  default_handler:
+    action: demo_pack.send_notification
+    input:
+      message: "Unknown incident type. Creating ticket for manual review."
+      severity: "warning"
+      channels: ["log", "email"]
+    next:
+      - do: create_ticket
+
+  create_ticket:
+    action: core.local
+    input:
+      cmd: "echo 'Creating ticket for incident <% ctx().incident_id %>: <% ctx().incident_type %>'"
+    next:
+      - do: notify_resolution
+
+  notify_resolution:
+    action: demo_pack.send_notification
+    input:
+      message: "Incident <% ctx().incident_id %> handled. Type: <% ctx().incident_type %>"
+      severity: "info"
+      channels: ["log", "slack"]

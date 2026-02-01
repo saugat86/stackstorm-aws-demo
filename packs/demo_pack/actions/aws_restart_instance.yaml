@@ -1,0 +1,22 @@
+---
+name: aws_restart_instance
+pack: demo_pack
+description: Restart an EC2 instance
+runner_type: python-script
+enabled: true
+entry_point: scripts/aws_restart_instance.py
+parameters:
+  instance_id:
+    type: string
+    description: "EC2 instance ID to restart"
+    required: true
+  region:
+    type: string
+    description: "AWS region"
+    default: "us-east-1"
+    required: false
+  wait_for_running:
+    type: boolean
+    description: "Wait for instance to be in running state"
+    default: true
+    required: false

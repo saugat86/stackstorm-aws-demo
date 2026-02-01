@@ -1,0 +1,97 @@
+---
+version: 1.0
+description: Monitor AWS EC2 instance health and auto-restart unhealthy instances
+
+input:
+  - instance_ids
+  - region
+  - auto_restart
+
+vars:
+  - unhealthy_instances: []
+  - restart_results: []
+
+tasks:
+  check_health:
+    action: demo_pack.aws_check_instance_health
+    input:
+      instance_ids: <% ctx().instance_ids %>
+      region: <% ctx().region %>
+    next:
+      - when: <% succeeded() %>
+        do: notify_healthy
+      - when: <% failed() %>
+        publish:
+          - unhealthy_instances: <% result().output.instances.where($.healthy = false) %>
+        do: notify_unhealthy
+
+  notify_healthy:
+    action: demo_pack.send_notification
+    input:
+      message: "All EC2 instances are healthy."
+      severity: "info"
+      channels: ["log"]
+
+  notify_unhealthy:
+    action: demo_pack.send_notification
+    input:
+      message: "Detected <% ctx().unhealthy_instances.len() %> unhealthy instances!"
+      severity: "warning"
+      channels: ["log", "slack"]
+    next:
+      - when: <% ctx().auto_restart = true %>
+        do: restart_unhealthy
+      - when: <% ctx().auto_restart = false %>
+        do: alert_manual
+
+  restart_unhealthy:
+    with:
+      items: instance in <% ctx().unhealthy_instances %>
+    action: demo_pack.aws_restart_instance
+    input:
+      instance_id: <% item(instance).instance_id %>
+      region: <% ctx().region %>
+      wait_for_running: true
+    next:
+      - do: notify_restart_complete
+
+  notify_restart_complete:
+    action: demo_pack.send_notification
+    input:
+      message: "Restarted <% ctx().unhealthy_instances.len() %> unhealthy instances."
+      severity: "info"
+      channels: ["log", "slack"]
+    next:
+      - do: verify_health
+
+  verify_health:
+    action: demo_pack.aws_check_instance_health
+    input:
+      instance_ids: <% ctx().instance_ids %>
+      region: <% ctx().region %>
+    next:
+      - when: <% succeeded() %>
+        do: notify_recovery
+      - when: <% failed() %>
+        do: notify_critical
+
+  notify_recovery:
+    action: demo_pack.send_notification
+    input:
+      message: "All instances recovered successfully!"
+      severity: "info"
+      channels: ["log", "slack"]
+
+  notify_critical:
+    action: demo_pack.send_notification
+    input:
+      message: "CRITICAL: Instances still unhealthy after restart! Manual intervention required!"
+      severity: "critical"
+      channels: ["log", "slack", "email"]
+
+  alert_manual:
+    action: demo_pack.send_notification
+    input:
+      message: "Unhealthy instances detected. Auto-restart disabled. Please investigate."
+      severity: "warning"
+      channels: ["log", "email"]

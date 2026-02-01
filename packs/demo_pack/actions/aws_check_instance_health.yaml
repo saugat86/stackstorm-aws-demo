@@ -1,0 +1,21 @@
+---
+name: aws_check_instance_health
+pack: demo_pack
+description: Check health status of EC2 instances
+runner_type: python-script
+enabled: true
+entry_point: scripts/aws_check_instance_health.py
+parameters:
+  instance_ids:
+    type: array
+    description: "List of EC2 instance IDs to check"
+    required: false
+  tags:
+    type: object
+    description: "Filter instances by tags"
+    required: false
+  region:
+    type: string
+    description: "AWS region"
+    default: "us-east-1"
+    required: false

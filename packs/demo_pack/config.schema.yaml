@@ -1,0 +1,20 @@
+---
+slack_webhook_url:
+  description: "Slack webhook URL for notifications"
+  type: "string"
+  required: false
+
+email_recipients:
+  description: "Email addresses for notifications"
+  type: "array"
+  required: false
+
+disk_threshold:
+  description: "Disk usage threshold percentage"
+  type: "integer"
+  default: 80
+
+aws_region:
+  description: "AWS region for automation"
+  type: "string"
+  default: "us-east-1"

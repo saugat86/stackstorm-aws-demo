@@ -1,0 +1,12 @@
+---
+ref: demo_pack
+name: demo_pack
+description: Demo pack showcasing StackStorm automation use cases
+keywords:
+  - demo
+  - automation
+  - aws
+  - incident response
+version: 1.0.0
+author: Demo User
+email: demo@example.com

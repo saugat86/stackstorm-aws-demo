@@ -1,0 +1,83 @@
+---
+version: 1.0
+description: Automated disk space monitoring and remediation workflow
+
+input:
+  - threshold
+  - auto_cleanup
+
+vars:
+  - disk_usage: null
+  - cleanup_needed: false
+
+tasks:
+  check_disk:
+    action: demo_pack.check_disk_usage
+    input:
+      path: "/"
+      threshold: <% ctx().threshold %>
+    next:
+      - when: <% succeeded() %>
+        do: notify_ok
+      - when: <% failed() %>
+        publish:
+          - cleanup_needed: true
+        do: notify_warning
+
+  notify_warning:
+    action: demo_pack.send_notification
+    input:
+      message: "Disk usage exceeds threshold! Initiating cleanup..."
+      severity: "warning"
+      channels: ["log", "slack"]
+    next:
+      - when: <% ctx().auto_cleanup = true %>
+        do: cleanup_files
+      - when: <% ctx().auto_cleanup = false %>
+        do: notify_manual
+
+  cleanup_files:
+    action: demo_pack.cleanup_temp_files
+    input:
+      dry_run: false
+    next:
+      - do: verify_cleanup
+
+  verify_cleanup:
+    action: demo_pack.check_disk_usage
+    input:
+      path: "/"
+      threshold: <% ctx().threshold %>
+    next:
+      - when: <% succeeded() %>
+        do: notify_success
+      - when: <% failed() %>
+        do: notify_still_high
+
+  notify_success:
+    action: demo_pack.send_notification
+    input:
+      message: "Disk cleanup successful! Space has been freed."
+      severity: "info"
+      channels: ["log", "slack"]
+
+  notify_still_high:
+    action: demo_pack.send_notification
+    input:
+      message: "Disk usage still high after cleanup. Manual intervention required!"
+      severity: "critical"
+      channels: ["log", "slack", "email"]
+
+  notify_manual:
+    action: demo_pack.send_notification
+    input:
+      message: "Disk usage high. Auto-cleanup disabled. Manual intervention required."
+      severity: "warning"
+      channels: ["log", "email"]
+
+  notify_ok:
+    action: demo_pack.send_notification
+    input:
+      message: "Disk usage is within normal range."
+      severity: "info"
+      channels: ["log"]

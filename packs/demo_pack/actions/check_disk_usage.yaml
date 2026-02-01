@@ -1,0 +1,18 @@
+---
+name: check_disk_usage
+pack: demo_pack
+description: Check disk usage and return percentage
+runner_type: local-shell-script
+enabled: true
+entry_point: scripts/check_disk_usage.sh
+parameters:
+  path:
+    type: string
+    description: "Path to check disk usage"
+    default: "/"
+    required: false
+  threshold:
+    type: integer
+    description: "Threshold percentage to trigger alert"
+    default: 80
+    required: false

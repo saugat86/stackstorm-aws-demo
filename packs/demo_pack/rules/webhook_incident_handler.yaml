@@ -1,0 +1,23 @@
+---
+name: webhook_incident_handler
+pack: demo_pack
+description: Handle incidents triggered via webhook
+enabled: true
+
+trigger:
+  type: core.st2.webhook
+  parameters:
+    url: incident
+
+criteria:
+  trigger.body.severity:
+    type: equals
+    pattern: "critical|warning|info"
+
+action:
+  ref: demo_pack.incident_response
+  parameters:
+    incident_type: "{{ trigger.body.type }}"
+    severity: "{{ trigger.body.severity }}"
+    affected_resource: "{{ trigger.body.resource }}"
+    description: "{{ trigger.body.description }}"
